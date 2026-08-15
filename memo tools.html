@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Komi's Workspace Dashboard</title>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --card-bg: #1e293b;
+            --text-color: #f8fafc;
+            --accent-color: #38bdf8;
+            --accent-hover: #0ea5e9;
+            --border-color: #334155;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 800px;
+            background: var(--card-bg);
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            padding: 25px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+        }
+
+        header {
+            margin-bottom: 20px;
+            border-bottom: 2px solid var(--border-color);
+            padding-bottom: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        h1 {
+            font-size: 1.5rem;
+            color: var(--accent-color);
+        }
+
+        .status {
+            font-size: 0.85rem;
+            background: #111827;
+            padding: 4px 10px;
+            border-radius: 20px;
+            color: #4ade80;
+            border: 1px solid #22c55e;
+        }
+
+        .counter-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .counter-card {
+            background: #111827;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            border: 1px solid var(--border-color);
+        }
+
+        .counter-card p {
+            font-size: 0.9rem;
+            color: #94a3b8;
+        }
+
+        .counter-card span {
+            font-size: 1.8rem;
+            font-weight: bold;
+            color: var(--text-color);
+        }
+
+        textarea {
+            width: 100%;
+            height: 250px;
+            background-color: #0f172a;
+            color: var(--text-color);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 15px;
+            font-size: 1rem;
+            resize: vertical;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        textarea:focus {
+            border-color: var(--accent-color);
+        }
+
+        .tools-section {
+            margin-top: 20px;
+            background: #111827;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+        }
+
+        .tools-title {
+            font-size: 0.95rem;
+            color: #94a3b8;
+            margin-bottom: 10px;
+            font-weight: bold;
+        }
+
+        .replace-inputs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        input[type="text"] {
+            flex: 1;
+            background: #0f172a;
+            border: 1px solid var(--border-color);
+            color: var(--text-color);
+            padding: 8px 12px;
+            border-radius: 6px;
+            outline: none;
+        }
+
+        input[type="text"]:focus {
+            border-color: var(--accent-color);
+        }
+
+        .btn {
+            background-color: var(--accent-color);
+            color: #0f172a;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            font-weight: bold;
+            cursor: pointer;
+            width: 100%;
+            transition: background 0.2s;
+        }
+
+        .btn:hover {
+            background-color: var(--accent-hover);
+        }
+
+        /* スマホ向けレスポンシブ調整 */
+        @media (max-width: 600px) {
+            body { padding: 10px; }
+            .container { padding: 15px; }
+            textarea { height: 180px; }
+            .replace-inputs { flex-direction: column; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Komi's Tool Dashboard</h1>
+        <div class="status" id="saveStatus">● バックアップ完了</div>
+    </header>
+
+    <div class="counter-grid">
+        <div class="counter-card">
+            <p>文字数</p>
+            <span id="charCount">0</span>
+        </div>
+        <div class="counter-card">
+            <p>行数</p>
+            <span id="lineCount">1</span>
+        </div>
+    </div>
+
+    <textarea id="mainInput" placeholder="ここにテキストを入力するか、メモを貼り付けてください。自動で安全に保存されます..."></textarea>
+
+    <div class="tools-section">
+        <div class="tools-title">📄 文字列一括置換ツール</div>
+        <div class="replace-inputs">
+            <input type="text" id="findText" placeholder="検索する文字列">
+            <input type="text" id="replaceText" placeholder="置換後の文字列">
+        </div>
+        <button class="btn" id="replaceBtn">一括置換を実行</button>
+    </div>
+</div>
+
+<script>
+    const mainInput = document.getElementById('mainInput');
+    const charCount = document.getElementById('charCount');
+    const lineCount = document.getElementById('lineCount');
+    const saveStatus = document.getElementById('saveStatus');
+    const findText = document.getElementById('findText');
+    const replaceText = document.getElementById('replaceText');
+    const replaceBtn = document.getElementById('replaceBtn');
+
+    // データの読み込み (起動時)
+    window.addEventListener('DOMContentLoaded', () => {
+        const savedData = localStorage.getItem('komi_dashboard_text');
+        if (savedData !== null) {
+            mainInput.value = savedData;
+        }
+        updateCounters();
+    });
+
+    // カウンターの更新と自動保存
+    function updateCounters() {
+        const text = mainInput.value;
+        
+        // 文字数カウント (改行含む)
+        charCount.textContent = text.length;
+        
+        // 行数カウント
+        const lines = text.split('\n').length;
+        lineCount.textContent = text === "" ? 1 : lines;
+
+        // ローカルストレージにガチガチに自動保存
+        localStorage.setItem('komi_dashboard_text', text);
+        
+        // 保存ステータスのアニメーション
+        saveStatus.style.color = "#4ade80";
+        saveStatus.style.borderColor = "#22c55e";
+        saveStatus.textContent = "● バックアップ完了";
+    }
+
+    // 入力時のリアルタイム監視
+    mainInput.addEventListener('input', () => {
+        saveStatus.textContent = "● 保存中...";
+        saveStatus.style.color = "#fbbf24";
+        saveStatus.style.borderColor = "#f59e0b";
+        updateCounters();
+    });
+
+    // 置換機能
+    replaceBtn.addEventListener('click', () => {
+        const searchFor = findText.value;
+        const replaceWith = replaceText.value;
+        
+        if (searchFor === "") {
+            alert("検索する文字列を入力してください。");
+            return;
+        }
+
+        const currentText = mainInput.value;
+        // 全置換 (エスケープ処理なしで安全に全置換するためにsplit & joinを採用)
+        const newText = currentText.split(searchFor).join(replaceWith);
+        
+        mainInput.value = newText;
+        updateCounters();
+        
+        saveStatus.textContent = "● 置換・保存完了";
+        setTimeout(() => {
+            saveStatus.textContent = "● バックアップ完了";
+            saveStatus.style.color = "#4ade80";
+            saveStatus.style.borderColor = "#22c55e";
+        }, 1500);
+    });
+</script>
+</body>
+</html>
